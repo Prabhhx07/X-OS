@@ -7,19 +7,18 @@ use core::panic::PanicInfo;
 
 #[panic_handler]
 fn panic(_info: &PanicInfo) -> ! {
-    loop {}
+    loop {
+    }
 }
 
 static HELLO: &[u8] = b"Hello World!";
 
 #[unsafe(no_mangle)]
 pub extern "C" fn _start() -> ! {
-    let vga_buffer = 0xb8000 as *mut u8;
-    for (i, &byte) in HELLO.iter().enumerate() {
-        unsafe {
-            *vga_buffer.offset(i as isize * 2) = byte;
-            *vga_buffer.offset(i as isize * 2 + 1) = 0xb; // light cyan
-        }
+    let mut writer = vga_buffer::Writer::new_for_testing();
+    writer.write_string("Hello ");
+    writer.write_string("Wörld!\n");
+    writer.write_string("Second line");
+    loop {
     }
-    loop {}
 }

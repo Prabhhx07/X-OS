@@ -20,11 +20,9 @@ test-args = [
     "-serial", "stdio",
     "-display", "none",
 ]
+run-args = ["-display", "cocoa,zoom-to-fit=on"]
 test-success-exit-code = 33
 
 [lib]
 doctest = false
 
-[toolchain]
-channel = "nightly-2026-12-04"
-components = ["rust-src", "llvm-tools-preview"]

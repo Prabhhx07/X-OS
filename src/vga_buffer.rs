@@ -68,6 +68,7 @@ impl Writer {
 
     pub fn write_byte(&mut self, byte: u8) {
         match byte {
+            8 => self.backspace(),
             b'\n' => self.new_line(),
             byte => {
                 if self.column_position >= BUFFER_WIDTH {
@@ -90,7 +91,7 @@ impl Writer {
     pub fn write_string(&mut self, s: &str) {
         for byte in s.bytes() {
             match byte {
-                0x20..=0x7e | b'\n' => self.write_byte(byte),
+                0x20..=0x7e | b'\n' | 8 => self.write_byte(byte),
                 _ => self.write_byte(0xfe),
             }
         }
@@ -118,6 +119,23 @@ impl Writer {
             unsafe {
                 core::ptr::write_volatile(&mut self.buffer.chars[row][col], blank);
             }
+        }
+    }
+
+    fn backspace(&mut self) {
+        if self.column_position == 0 {
+            return;
+        }
+        self.column_position -= 1;
+
+        let row = BUFFER_HEIGHT - 1;
+        let col = self.column_position;
+        let blank = ScreenChar {
+            ascii_character: b' ',
+            color_code: self.color_code,
+        };
+        unsafe {
+            core::ptr::write_volatile(&mut self.buffer.chars[row][col], blank);
         }
     }
 }
@@ -180,4 +198,20 @@ fn test_println_output() {
         };
         assert_eq!(char::from(screen_char.ascii_character), c);
     }
+}
+#[test_case]
+fn test_backspace() {
+    use core::fmt::Write;
+    use x86_64::instructions::interrupts;
+
+    interrupts::without_interrupts(|| {
+        let mut writer = WRITER.lock();
+        write!(writer, "\nab\u{8}").expect("write failed");
+
+        let row = BUFFER_HEIGHT - 1;
+        let first = unsafe { core::ptr::read_volatile(&writer.buffer.chars[row][0]) };
+        let second = unsafe { core::ptr::read_volatile(&writer.buffer.chars[row][1]) };
+        assert_eq!(first.ascii_character, b'a');
+        assert_eq!(second.ascii_character, b' ');
+    });
 }

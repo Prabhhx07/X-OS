@@ -11,7 +11,6 @@ use x_os::{ print, println };
 pub extern "C" fn _start() -> ! {
     println!("Hello World{}", "!");
     x_os::init();
-
     #[cfg(test)]
     test_main();
     use x_os::println;

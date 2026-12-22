@@ -10,11 +10,10 @@ use x_os::println;
 #[unsafe(no_mangle)]
 pub extern "C" fn _start() -> ! {
     println!("Hello World{}", "!");
-
     x_os::init();
 
-    // trigger a breakpoint exception
-    x86_64::instructions::interrupts::int3();
+    #[cfg(not(test))]
+    stack_overflow();
 
     #[cfg(test)]
     test_main();
@@ -22,6 +21,12 @@ pub extern "C" fn _start() -> ! {
     println!("It did not crash!");
     loop {
     }
+}
+
+#[cfg(not(test))]
+#[allow(unconditional_recursion)]
+fn stack_overflow() {
+    stack_overflow();
 }
 
 #[cfg(not(test))]

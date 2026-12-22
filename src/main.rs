@@ -5,36 +5,25 @@
 #![reexport_test_harness_main = "test_main"]
 
 use core::panic::PanicInfo;
-use x_os::println;
+use x_os::{ print, println };
 
 #[unsafe(no_mangle)]
 pub extern "C" fn _start() -> ! {
     println!("Hello World{}", "!");
     x_os::init();
 
-    #[cfg(not(test))]
-    stack_overflow();
-
     #[cfg(test)]
     test_main();
-
+    use x_os::println;
     println!("It did not crash!");
-    loop {
-    }
-}
 
-#[cfg(not(test))]
-#[allow(unconditional_recursion)]
-fn stack_overflow() {
-    stack_overflow();
+    x_os::hlt_loop();
 }
-
 #[cfg(not(test))]
 #[panic_handler]
 fn panic(info: &PanicInfo) -> ! {
     println!("{}", info);
-    loop {
-    }
+    x_os::hlt_loop();
 }
 
 #[cfg(test)]

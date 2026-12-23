@@ -69,7 +69,7 @@ fn panic(info: &PanicInfo) -> ! {
 }
 
 pub mod interrupts;
-
+pub mod memory;
 pub mod gdt;
 
 pub fn init() {
@@ -85,4 +85,14 @@ pub fn hlt_loop() -> ! {
     loop {
         x86_64::instructions::hlt();
     }
+}
+
+#[cfg(test)]
+bootloader::entry_point!(test_kernel_main);
+
+#[cfg(test)]
+fn test_kernel_main(_boot_info: &'static bootloader::BootInfo) -> ! {
+    init();
+    test_main();
+    hlt_loop();
 }

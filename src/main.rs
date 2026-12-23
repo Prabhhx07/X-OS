@@ -5,19 +5,39 @@
 #![reexport_test_harness_main = "test_main"]
 
 use core::panic::PanicInfo;
-use x_os::{ print, println };
+use x_os::println;
+use bootloader::{ BootInfo, entry_point };
 
-#[unsafe(no_mangle)]
-pub extern "C" fn _start() -> ! {
+entry_point!(kernel_main);
+
+fn kernel_main(boot_info: &'static BootInfo) -> ! {
+    use x86_64::{ VirtAddr, structures::paging::Translate };
+
     println!("Hello World{}", "!");
     x_os::init();
+
+    let offset = VirtAddr::new(boot_info.physical_memory_offset);
+    let mapper = unsafe { x_os::memory::init(offset) };
+
+    let addresses = [
+        0xb8000,
+        kernel_main as *const () as u64,
+        boot_info.physical_memory_offset,
+        0xdeadbeef,
+    ];
+
+    for address in addresses {
+        let virt = VirtAddr::new(address);
+        println!("{:?} -> {:?}", virt, mapper.translate_addr(virt));
+    }
+
     #[cfg(test)]
     test_main();
-    use x_os::println;
-    println!("It did not crash!");
 
+    println!("It did not crash!");
     x_os::hlt_loop();
 }
+
 #[cfg(not(test))]
 #[panic_handler]
 fn panic(info: &PanicInfo) -> ! {

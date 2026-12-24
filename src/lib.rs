@@ -93,3 +93,6 @@ fn test_kernel_main(_boot_info: &'static bootloader::BootInfo) -> ! {
     test_main();
     hlt_loop();
 }
+
+extern crate alloc;
+pub mod allocator;

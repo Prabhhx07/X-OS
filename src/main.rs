@@ -7,11 +7,12 @@
 use core::panic::PanicInfo;
 use x_os::println;
 use bootloader::{ BootInfo, entry_point };
-
+extern crate alloc;
+use alloc::{ boxed::Box, vec::Vec };
 entry_point!(kernel_main);
 
 fn kernel_main(boot_info: &'static BootInfo) -> ! {
-    use x86_64::{ VirtAddr, structures::paging::Page };
+    use x86_64::VirtAddr;
 
     println!("Hello World{}", "!");
     x_os::init();
@@ -22,16 +23,16 @@ fn kernel_main(boot_info: &'static BootInfo) -> ! {
         x_os::memory::BootInfoFrameAllocator::init(&boot_info.memory_map)
     };
 
-    let page = Page::containing_address(VirtAddr::new(0xdeadbeaf000));
-    x_os::memory::map_to_vga(page, &mut mapper, &mut frame_allocator);
+    x_os::allocator::init_heap(&mut mapper, &mut frame_allocator).expect("heap init failed");
 
-    let cells: *mut u16 = page.start_address().as_mut_ptr();
-    for (i, byte) in b"NEW!".iter().enumerate() {
-        let cell = 0x2f00 | (*byte as u16); // white on green
-        unsafe {
-            cells.add(80 * 10 + i).write_volatile(cell);
-        }
+    let number = Box::new(41);
+    println!("boxed value {} at {:p}", number, number);
+
+    let mut list = Vec::new();
+    for i in 0..500 {
+        list.push(i);
     }
+    println!("sum of vector: {}", list.iter().sum::<u64>());
 
     #[cfg(test)]
     test_main();
